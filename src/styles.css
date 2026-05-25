@@ -1,0 +1,80 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Trova Palette based on design specification */
+  --color-surface: #131313;
+  --color-surface-dim: #131313;
+  --color-surface-bright: #3a3939;
+  --color-surface-container-lowest: #0e0e0e;
+  --color-surface-container-low: #1c1b1b;
+  --color-surface-container: #201f1f;
+  --color-surface-container-high: #2a2a2a;
+  --color-surface-container-highest: #353534;
+  --color-on-surface: #e5e2e1;
+  --color-on-surface-variant: #c2c6d8;
+  --color-outline: #8c90a1;
+  --color-outline-variant: #424655;
+  
+  --color-primary: #b2c5ff;
+  --color-on-primary: #002b73;
+  --color-primary-container: #5b8cff;
+  --color-on-primary-container: #002565;
+  --color-primary-fixed: #dae2ff;
+  --color-primary-fixed-dim: #b2c5ff;
+
+  --color-secondary: #f5fff3;
+  --color-secondary-container: #34ff8c;
+  --color-secondary-fixed: #60ff98;
+  --color-secondary-fixed-dim: #00e478;
+
+  --color-tertiary: #ffb598;
+  --color-tertiary-container: #f1651f;
+  --color-tertiary-fixed: #ffdbce;
+
+  --color-error: #ffb4ab;
+}
+
+@layer base {
+  body {
+    @apply bg-surface text-on-surface font-sans antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-surface-container/60 backdrop-blur-md border border-white/5;
+  }
+
+  .glow-cobalt {
+    @apply shadow-[0_0_12px_rgba(30,111,255,0.3)];
+  }
+
+  .circuit-border {
+    @apply border border-white/8 relative;
+  }
+
+  .circuit-border::before {
+    content: "";
+    @apply absolute -top-[1px] -left-[1px] w-5 h-5 border-t-2 border-l-2 border-primary;
+  }
+
+  .circuit-border::after {
+    content: "";
+    @apply absolute -bottom-[1px] -right-[1px] w-5 h-5 border-b-2 border-r-2 border-secondary-fixed;
+  }
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}

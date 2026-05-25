@@ -1,0 +1,104 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'markemadu@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Post Validation ---
+    function isValidPost(data) {
+      return data.size() >= 7 && data.size() <= 10
+        && data.title is string && data.title.size() <= 200
+        && data.slug is string && data.slug.size() <= 200
+        && data.content is string && data.content.size() <= 100000
+        && (data.summary == null || (data.summary is string && data.summary.size() <= 1000))
+        && (data.coverImage == null || (data.coverImage is string && data.coverImage.size() <= 1000))
+        && (data.category == null || (data.category is string && data.category.size() <= 50))
+        && data.status in ['draft', 'published']
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    // --- Project Validation ---
+    function isValidProject(data) {
+      return data.size() >= 5 && data.size() <= 7
+        && data.title is string && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 2000
+        && data.imageUrl is string && data.imageUrl.size() <= 1000
+        && data.tags is list && data.tags.size() <= 20
+        && (data.link == null || (data.link is string && data.link.size() <= 1000))
+        && data.type in ['personal', 'client']
+        && data.createdAt is timestamp;
+    }
+
+    // --- Inquiry Validation ---
+    function isValidInquiry(data) {
+      return data.size() == 6
+        && data.name is string && data.name.size() <= 100
+        && data.email is string && data.email.size() <= 150
+        && data.subject is string && data.subject.size() <= 200
+        && data.message is string && data.message.size() <= 5000
+        && data.status in ['new', 'read', 'archived']
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Routes ---
+
+    match /posts/{postId} {
+      allow read: if isAdmin() || (existing().status == 'published');
+      allow create: if isAdmin() && isValidPost(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidPost(incoming()) 
+        && (incoming().updatedAt == request.time || incoming().updatedAt == existing().updatedAt)
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow read: if true; // Public portfolio
+      allow create: if isAdmin() && isValidProject(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidProject(incoming())
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin();
+    }
+
+    match /inquiries/{inquiryId} {
+      allow create: if isValidInquiry(incoming()) && incoming().createdAt == request.time && incoming().status == 'new';
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if false; // Only manageable via console or service account
+    }
+  }
+}
